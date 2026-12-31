@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EE &amp; PCB Workbench Calculator | Ahmed Montaser</title>
+  <style>
+    :root {
+      --bg: #0b0f14; --surface: #121821; --border: #263140;
+      --text: #e6edf3; --muted: #9aa7b8; --accent: #38bdf8;
+      --green: #34d399; --amber: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.55; padding: 28px 16px 60px;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+    h1 { font-size: 1.45rem; }
+    h1 span { color: var(--accent); }
+    .sub { font-size: 0.85rem; color: var(--muted); font-family: var(--mono); }
+    a { color: var(--accent); text-decoration: none; font-size: 0.86rem; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .tab {
+      cursor: pointer; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-family: var(--mono); font-size: 0.8rem; font-weight: 700;
+    }
+    .tab:hover { color: var(--text); border-color: var(--accent); }
+    .tab.active { background: rgba(56, 189, 248, 0.14); color: var(--accent); border-color: var(--accent); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; display: none; }
+    .card.active { display: block; }
+    .card h2 { font-size: 1.12rem; margin-bottom: 4px; }
+    .hint { color: var(--muted); font-size: 0.84rem; margin-bottom: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); font-family: var(--mono); margin-bottom: 5px; }
+    input, select {
+      width: 100%; padding: 9px 11px; border-radius: 7px; border: 1px solid var(--border);
+      background: #080d14; color: var(--text); font-family: var(--mono); font-size: 0.9rem;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .stat { background: #080d14; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; font-family: var(--mono); }
+    .stat span { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; }
+    .stat strong { font-size: 1.08rem; color: var(--green); }
+    .stat.warn strong { color: var(--amber); }
+    .row-item { display: grid; grid-template-columns: 1.6fr 0.7fr 0.9fr auto; gap: 8px; margin-bottom: 8px; align-items: center; }
+    .btn {
+      cursor: pointer; padding: 8px 14px; border-radius: 7px; border: 1px solid var(--accent);
+      background: rgba(56, 189, 248, 0.14); color: var(--accent); font-family: var(--mono); font-size: 0.8rem; font-weight: 700;
+    }
+    .btn:hover { background: var(--accent); color: #080d14; }
+    .btn.del { border-color: var(--border); background: #080d14; color: #f87171; padding: 8px 10px; }
+    footer { text-align: center; margin-top: 28px; font-size: 0.82rem; color: var(--muted); font-family: var(--mono); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>EE &amp; PCB <span>Workbench Calculator</span></h1>
+        <div class="sub">Offline single-file toolkit &bull; IPC-2221 &bull; Power &bull; LiPo &bull; OTDR &bull; UTM GPA</div>
+      </div>
+      <a href="https://vhmedofficial.github.io/" target="_blank" rel="noopener">← Back to Portfolio</a>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="pcb" type="button">PCB Trace (IPC-2221)</button>
+      <button class="tab" data-tab="div" type="button">Divider / LM2596</button>
+      <button class="tab" data-tab="lipo" type="button">LiPo Runtime</button>
+      <button class="tab" data-tab="otdr" type="button">OTDR Fresnel</button>
+      <button class="tab" data-tab="utm" type="button">UTM GPA / CGPA</button>
+    </div>
+
+    <!-- 1. IPC-2221 PCB TRACE WIDTH -->
+    <section class="card active" id="tab-pcb">
+      <h2>IPC-2221 PCB Trace Width &amp; Wire Gauge</h2>
+      <p class="hint">Calculate minimum copper width for 5V / 12V / 24V power rails in KiCad.</p>
+      <div class="grid">
+        <div><label for="pcb-i">Current (A)</label><input id="pcb-i" type="number" step="0.1" min="0.05" value="2.5" /></div>
+        <div><label for="pcb-dt">Temp Rise (°C)</label><input id="pcb-dt" type="number" step="1" min="1" value="10" /></div>
+        <div>
+          <label for="pcb-oz">Copper Weight</label>
+          <select id="pcb-oz"><option value="1" selected>1 oz/ft² (35 µm)</option><option value="2">2 oz/ft² (70 µm)</option><option value="0.5">0.5 oz/ft² (17.5 µm)</option></select>
+        </div>
+        <div>
+          <label for="pcb-layer">Layer Type</label>
+          <select id="pcb-layer"><option value="ext" selected>External (Top/Bottom)</option><option value="int">Internal Plane</option></select>
+        </div>
+      </div>
+      <div class="results">
+        <div class="stat"><span>MIN TRACE WIDTH (mm)</span><strong id="pcb-mm">0.00 mm</strong></div>
+        <div class="stat"><span>MIN TRACE WIDTH (mil)</span><strong id="pcb-mil">0.0 mil</strong></div>
+        <div class="stat"><span>CROSS-SECTION AREA</span><strong id="pcb-area">0.0 mil²</strong></div>
+        <div class="stat warn"><span>SUGGESTED HARNESS AWG</span><strong id="pcb-awg">20 AWG</strong></div>
+      </div>
+    </section>
+
+    <!-- 2. VOLTAGE DIVIDER & LM2596-ADJ -->
+    <section class="card" id="tab-div">
+      <h2>Voltage Divider &amp; LM2596-ADJ Feedback</h2>
+      <p class="hint">Computes standard resistive divider output and LM2596-ADJ regulated voltage (Vref = 1.23V).</p>
+      <div class="grid">
+        <div><label for="div-vin">Input Voltage Vin (V)</label><input id="div-vin" type="number" step="0.1" value="24" /></div>
+        <div><label for="div-r1">R1 Top / FB-GND (kΩ)</label><input id="div-r1" type="number" step="0.1" min="0.01" value="10" /></div>
+        <div><label for="div-r2">R2 Bottom / Vout-FB (kΩ)</label><input id="div-r2" type="number" step="0.1" min="0.01" value="2.2" /></div>
+      </div>
+      <div class="results">
+        <div class="stat"><span>DIVIDER Vout</span><strong id="div-vout">0.00 V</strong></div>
+        <div class="stat"><span>DIVIDER CURRENT</span><strong id="div-i">0.00 mA</strong></div>
+        <div class="stat"><span>TOTAL POWER</span><strong id="div-p">0.00 mW</strong></div>
+        <div class="stat warn"><span>LM2596-ADJ Vout (1.23*(1+R2/R1))</span><strong id="div-lm">0.00 V</strong></div>
+      </div>
+    </section>
+
+    <!-- 3. LIPO FLIGHT / ROBOT RUNTIME -->
+    <section class="card" id="tab-lipo">
+      <h2>LiPo / Battery Runtime &amp; Discharge</h2>
+      <p class="hint">Estimate hover time for 1S micro-drones or run time for 3S/6S mobile robots (80% usable capacity).</p>
+      <div class="grid">
+        <div><label for="bat-mah">Capacity (mAh)</label><input id="bat-mah" type="number" step="50" min="50" value="650" /></div>
+        <div><label for="bat-s">Series Cells (S)</label><input id="bat-s" type="number" step="1" min="1" max="12" value="1" /></div>
+        <div><label for="bat-c">Discharge Rating (C)</label><input id="bat-c" type="number" step="5" min="1" value="30" /></div>
+        <div><label for="bat-a">Average Load Draw (A)</label><input id="bat-a" type="number" step="0.1" min="0.05" value="4.2" /></div>
+      </div>
+      <div class="results">
+        <div class="stat"><span>EST. RUNTIME (80% DoD)</span><strong id="bat-min">0.0 min</strong></div>
+        <div class="stat"><span>NOMINAL / FULL VOLTAGE</span><strong id="bat-v">3.7V / 4.2V</strong></div>
+        <div class="stat"><span>ENERGY CAPACITY</span><strong id="bat-wh">0.00 Wh</strong></div>
+        <div class="stat warn"><span>MAX SAFE BURST CURRENT</span><strong id="bat-maxa">0.0 A</strong></div>
+      </div>
+    </section>
+
+    <!-- 4. OTDR FRESNEL REFLECTANCE -->
+    <section class="card" id="tab-otdr">
+      <h2>OTDR Normal-Incidence Fresnel Calculator</h2>
+      <p class="hint">Optical fiber tip reflectance &amp; return loss for liquid refractive index sensing (SMF-28 core ≈ 1.4682).</p>
+      <div class="grid">
+        <div><label for="opt-n1">Fiber Core RI (n₁)</label><input id="opt-n1" type="number" step="0.0001" min="1" value="1.4682" /></div>
+        <div><label for="opt-n2">Sample Medium RI (n₂)</label><input id="opt-n2" type="number" step="0.005" min="1" value="1.510" /></div>
+      </div>
+      <div class="results">
+        <div class="stat"><span>REFLECTANCE R (%)</span><strong id="opt-r">0.000 %</strong></div>
+        <div class="stat"><span>RETURN LOSS (dB)</span><strong id="opt-rl">0.00 dB</strong></div>
+        <div class="stat"><span>TRANSMITTANCE T (%)</span><strong id="opt-t">0.000 %</strong></div>
+        <div class="stat warn"><span>CRITICAL ANGLE (TIR)</span><strong id="opt-crit">N/A</strong></div>
+      </div>
+    </section>
+
+    <!-- 5. UTM GPA / CGPA CALCULATOR -->
+    <section class="card" id="tab-utm">
+      <h2>UTM GPA &amp; CGPA Calculator</h2>
+      <p class="hint">Official Universiti Teknologi Malaysia 4.00 grading scale (A+/A = 4.00 down to E = 0.00).</p>
+      <div class="grid">
+        <div><label for="utm-prev-cgpa">Previous CGPA (optional)</label><input id="utm-prev-cgpa" type="number" step="0.01" min="0" max="4" value="3.50" /></div>
+        <div><label for="utm-prev-cred">Previous Credits Counted</label><input id="utm-prev-cred" type="number" step="1" min="0" value="60" /></div>
+      </div>
+      <div id="utm-rows"></div>
+      <div style="margin: 12px 0 16px;">
+        <button class="btn" id="utm-add" type="button">+ Add Course</button>
+      </div>
+      <div class="results">
+        <div class="stat"><span>SEMESTER GPA</span><strong id="utm-gpa">0.00</strong></div>
+        <div class="stat"><span>UPDATED CGPA</span><strong id="utm-cgpa">0.00</strong></div>
+        <div class="stat"><span>SEMESTER CREDITS</span><strong id="utm-cred">0</strong></div>
+        <div class="stat warn"><span>STANDING</span><strong id="utm-stand">Good Standing</strong></div>
+      </div>
+    </section>
+
+    <footer>Built by <a href="https://vhmedofficial.github.io/" target="_blank" rel="noopener">Ahmed Montaser</a> &bull; <code>npx vhmedofficial</code></footer>
+  </div>
+
+  <script>
+    // Tabs
+    document.querySelectorAll('.tab').forEach((t) => {
+      t.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((x) => x.classList.remove('active'));
+        document.querySelectorAll('.card').forEach((c) => c.classList.remove('active'));
+        t.classList.add('active');
+        document.getElementById('tab-' + t.dataset.tab).classList.add('active');
+      });
+    });
+
+    // 1. IPC-2221
+    function calcPcb() {
+      const I = Math.max(0.01, parseFloat(document.getElementById('pcb-i').value) || 0);
+      const dT = Math.max(1, parseFloat(document.getElementById('pcb-dt').value) || 10);
+      const oz = parseFloat(document.getElementById('pcb-oz').value);
+      const ext = document.getElementById('pcb-layer').value === 'ext';
+      const k = ext ? 0.048 : 0.024;
+      const areaMil2 = Math.pow(I / (k * Math.pow(dT, 0.44)), 1 / 0.725);
+      const thickMil = oz * 1.378;
+      const widthMil = areaMil2 / thickMil;
+      const widthMm = widthMil * 0.0254;
+      const awg = I <= 1 ? '24 AWG' : I <= 2.5 ? '20 AWG' : I <= 6 ? '18 AWG' : I <= 12 ? '16 AWG' : '14 AWG';
+      document.getElementById('pcb-mm').textContent = widthMm.toFixed(2) + ' mm';
+      document.getElementById('pcb-mil').textContent = widthMil.toFixed(1) + ' mil';
+      document.getElementById('pcb-area').textContent = areaMil2.toFixed(0) + ' mil²';
+      document.getElementById('pcb-awg').textContent = awg;
+    }
+    ['pcb-i', 'pcb-dt', 'pcb-oz', 'pcb-layer'].forEach((id) => document.getElementById(id).addEventListener('input', calcPcb));
+
+    // 2. Divider & LM2596
+    function calcDiv() {
+      const vin = parseFloat(document.getElementById('div-vin').value) || 0;
+      const r1 = Math.max(0.001, parseFloat(document.getElementById('div-r1').value) || 1);
+      const r2 = Math.max(0.001, parseFloat(document.getElementById('div-r2').value) || 1);
+      const vout = vin * (r2 / (r1 + r2));
+      const iMa = vin / (r1 + r2);
+      const pMw = vin * iMa;
+      const lmOut = 1.23 * (1 + r2 / r1);
+      document.getElementById('div-vout').textContent = vout.toFixed(2) + ' V';
+      document.getElementById('div-i').textContent = iMa.toFixed(2) + ' mA';
+      document.getElementById('div-p').textContent = pMw.toFixed(1) + ' mW';
+      document.getElementById('div-lm').textContent = lmOut.toFixed(2) + ' V';
+    }
+    ['div-vin', 'div-r1', 'div-r2'].forEach((id) => document.getElementById(id).addEventListener('input', calcDiv));
+
+    // 3. LiPo
+    function calcLipo() {
+      const mah = Math.max(1, parseFloat(document.getElementById('bat-mah').value) || 1);
+      const s = Math.max(1, parseInt(document.getElementById('bat-s').value, 10) || 1);
+      const c = Math.max(1, parseFloat(document.getElementById('bat-c').value) || 1);
+      const a = Math.max(0.01, parseFloat(document.getElementById('bat-a').value) || 0.1);
+      const ah = mah / 1000;
+      const mins = ((ah * 0.8) / a) * 60;
+      const vNom = s * 3.7, vMax = s * 4.2;
+      document.getElementById('bat-min').textContent = mins.toFixed(1) + ' min';
+      document.getElementById('bat-v').textContent = `${vNom.toFixed(1)}V / ${vMax.toFixed(1)}V`;
+      document.getElementById('bat-wh').textContent = (ah * vNom).toFixed(2) + ' Wh';
+      document.getElementById('bat-maxa').textContent = (ah * c).toFixed(1) + ' A';
+    }
+    ['bat-mah', 'bat-s', 'bat-c', 'bat-a'].forEach((id) => document.getElementById(id).addEventListener('input', calcLipo));
+
+    // 4. OTDR Fresnel
+    function calcOtdr() {
+      const n1 = Math.max(1, parseFloat(document.getElementById('opt-n1').value) || 1.4682);
+      const n2 = Math.max(1, parseFloat(document.getElementById('opt-n2').value) || 1.0);
+      const R = Math.pow((n1 - n2) / (n1 + n2), 2);
+      const rl = R < 1e-7 ? '> 70 dB (Null)' : (-10 * Math.log10(R)).toFixed(2) + ' dB';
+      const crit = n2 < n1 ? ((Math.asin(n2 / n1) * 180) / Math.PI).toFixed(2) + '°' : 'None (n₂ ≥ n₁)';
+      document.getElementById('opt-r').textContent = (R * 100).toFixed(4) + ' %';
+      document.getElementById('opt-rl').textContent = rl;
+      document.getElementById('opt-t').textContent = ((1 - R) * 100).toFixed(4) + ' %';
+      document.getElementById('opt-crit').textContent = crit;
+    }
+    ['opt-n1', 'opt-n2'].forEach((id) => document.getElementById(id).addEventListener('input', calcOtdr));
+
+    // 5. UTM GPA / CGPA (Official UTM Scale)
+    const UTM_GRADES = [
+      ['A+ (90-100)', 4.00], ['A (80-89)', 4.00], ['A- (75-79)', 3.67],
+      ['B+ (70-74)', 3.33], ['B (65-69)', 3.00], ['B- (60-64)', 2.67],
+      ['C+ (55-59)', 2.33], ['C (50-54)', 2.00], ['C- (45-49)', 1.67],
+      ['D+ (40-44)', 1.33], ['D (35-39)', 1.00], ['D- (30-34)', 0.67], ['E (0-29)', 0.00]
+    ];
+    const rowsEl = document.getElementById('utm-rows');
+
+    function addCourseRow(name = '', cred = 3, gp = 4.0) {
+      const row = document.createElement('div');
+      row.className = 'row-item';
+      const opts = UTM_GRADES.map(([lbl, v]) => `<option value="${v}" ${v === gp ? 'selected' : ''}>${lbl}</option>`).join('');
+      row.innerHTML = `
+        <input type="text" placeholder="Course (e.g., SKEE Microprocessors)" value="${name}" />
+        <input type="number" class="c-cred" min="1" max="12" value="${cred}" />
+        <select class="c-gp">${opts}</select>
+        <button class="btn del" type="button" title="Remove">✕</button>`;
+      row.querySelector('.del').addEventListener('click', () => { row.remove(); calcUtm(); });
+      row.querySelectorAll('input, select').forEach((el) => el.addEventListener('input', calcUtm));
+      rowsEl.appendChild(row);
+      calcUtm();
+    }
+
+    function calcUtm() {
+      let semPts = 0, semCred = 0;
+      rowsEl.querySelectorAll('.row-item').forEach((r) => {
+        const c = Math.max(0, parseFloat(r.querySelector('.c-cred').value) || 0);
+        const g = parseFloat(r.querySelector('.c-gp').value) || 0;
+        semPts += c * g; semCred += c;
+      });
+      const prevCgpa = Math.max(0, Math.min(4, parseFloat(document.getElementById('utm-prev-cgpa').value) || 0));
+      const prevCred = Math.max(0, parseFloat(document.getElementById('utm-prev-cred').value) || 0);
+      const gpa = semCred ? semPts / semCred : 0;
+      const totCred = prevCred + semCred;
+      const cgpa = totCred ? (prevCgpa * prevCred + semPts) / totCred : 0;
+      const standing = gpa >= 3.67 ? "Dean's List Eligible" : gpa >= 2.0 ? 'Good Standing (KB)' : 'Academic Warning';
+      document.getElementById('utm-gpa').textContent = gpa.toFixed(2);
+      document.getElementById('utm-cgpa').textContent = cgpa.toFixed(2);
+      document.getElementById('utm-cred').textContent = semCred;
+      document.getElementById('utm-stand').textContent = standing;
+    }
+
+    document.getElementById('utm-add').addEventListener('click', () => addCourseRow());
+    ['utm-prev-cgpa', 'utm-prev-cred'].forEach((id) => document.getElementById(id).addEventListener('input', calcUtm));
+
+    addCourseRow('Power System Protection', 3, 4.00);
+    addCourseRow('High Voltage Technology', 3, 3.67);
+    addCourseRow('Final Year Project', 4, 4.00);
+    calcPcb(); calcDiv(); calcLipo(); calcOtdr();
+  </script>
+</body>
+</html>
